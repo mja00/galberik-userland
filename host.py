@@ -31,7 +31,9 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         self.replace_locale()
-        if self.path.startswith("/docs/") or self.path.startswith("/tools/"):
+        blocked = ("/docs/", "/tools/", "/certs/", "/dump/", "/config/", "/scripts/", "/.git/")
+        request_path = self.path.split("?", 1)[0]
+        if request_path.startswith(blocked) or request_path.endswith((".py", ".pem", ".key")):
             self.send_error(404)
             return None
         return super().do_GET()
@@ -41,12 +43,13 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         if self.path.startswith("/beacon/"):
             return self.beacon()
 
-        tn = self.path.lstrip("/document/en/ps5/")
+        tn = self.path.removeprefix("/document/en/ps5/")
         print("!POST!: tn:\n" + tn)
         fn = tn
         if not tn.startswith("T_"):
             if fn != "a.bin":
-                print("!POST!: INFO: " + str(self.rfile.read(int(self.headers["Content-length"]))), "utf-8")
+                body = self.rfile.read(int(self.headers["Content-length"]))
+                print("!POST!: INFO: " + body.decode("utf-8", "replace"))
                 return
             fn = time.strftime("%Y%m%d-%H%M%S") + ".bin"
 
