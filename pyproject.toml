@@ -1,0 +1,12 @@
+[project]
+name = "galberik-userland"
+version = "0.1.0"
+description = "PS5 WebKit userland exploit host (HTTPS + fake DNS)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+
+# No build-system: host.py resolves paths relative to its own file, so uv runs it in place as a virtual project.
+[tool.uv]
+package = false
