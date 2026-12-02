@@ -132,7 +132,8 @@ def start_dns(ip, port):
         f.write("A manuals.playstation.net %s\n" % ip)
 
     process = subprocess.Popen(
-        [sys.executable, "-u", DNS_SCRIPT, "-c", DNS_CONF, "-p", str(port)],
+        # Bind only the LAN IP so we don't collide with systemd-resolved/libvirt on other :53 addresses.
+        [sys.executable, "-u", DNS_SCRIPT, "-c", DNS_CONF, "-i", ip, "-p", str(port)],
     )
     time.sleep(1)
     if process.poll() is not None:
