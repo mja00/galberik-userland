@@ -33,6 +33,7 @@ function build_call_sequence(stage, targets, calls, c1, results) {
     let n = 2 + regs.length * 2 + 1; // pop_rax pair + reg pairs + address
     if (results) n += 3; // result store: pop_rdi pair + store_rax
     if (call && call.socket) n += 3 * dependents.length; // one fd store per dependent
+    if (call && Array.isArray(call.store_abs)) n += 3 * call.store_abs.length; // store rax to each absolute slot
     return n;
   };
   const starts = new Array(calls.length);
@@ -66,6 +67,15 @@ function build_call_sequence(stage, targets, calls, c1, results) {
     if (call && call.socket) {
       for (const dep of dependents) {
         emit_pair(targets.pop_rdi, stage.backing + ROP_H + fd_imm_offset(dep));
+        emit(targets.store_rax);
+      }
+    }
+    // store this call's rax (e.g. a forwarded fd) into caller-named absolute
+    // addresses, e.g. the rdi-immediate slots of a child thread's ROP chain that
+    // the standard {fd:true} forwarding (main-chain only) cannot reach.
+    if (call && Array.isArray(call.store_abs)) {
+      for (const addr of call.store_abs) {
+        emit_pair(targets.pop_rdi, to_bigint(addr));
         emit(targets.store_rax);
       }
     }
