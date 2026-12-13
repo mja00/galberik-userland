@@ -90,6 +90,9 @@ async function main() {
   await load_script('src/native/arena.js');
   await load_script('src/userland.js');
 
+  // NOTE: WebSocket zone-exhaust removed (PS5 WebView rejects WS to self-signed cert: ok=0 err=100).
+  // For kernel reclaim: reboot the console (cold UMA zones) then the batch's socket spray lands.
+
   const result = await arw_main();
 
   if (!result.ok) {
