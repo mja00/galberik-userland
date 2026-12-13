@@ -21,7 +21,7 @@ function mount_pivot(stage, targets, c1, cursor) {
   stage_write64(stage_view, STAGE_K + 16, targets.pivot_target);
 }
 
-function build_call_sequence(stage, targets, calls, c1, results) {
+function build_call_sequence(stage, targets, calls, c1, results, restore) {
   const regs = [targets.pop_rdi, targets.pop_rsi, targets.pop_rdx, targets.pop_rcx, targets.pop_r8, targets.pop_r9];
 
   // fd forwarding: a call tagged {socket:true} stores its return value (rax) into
@@ -100,6 +100,11 @@ function build_call_sequence(stage, targets, calls, c1, results) {
     }
   }
 
+  if (restore) {
+    emit_pair(targets.pop_rax, to_bigint(restore.value));
+    emit_pair(targets.pop_rdi, to_bigint(restore.slot));
+    emit(targets.store_rax);
+  }
   emit_pair(targets.pop_rsp, c1);
   mount_pivot(stage, targets, c1, cursor);
 }
