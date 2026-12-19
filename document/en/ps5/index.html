@@ -315,6 +315,9 @@
       if (window.APNG_PROBE) {
         window.location.replace(window.APNG_GROOM ? 'probe_apng_groom.html' : 'probe_apng_rgb.html');
       } else {
+        // A/B: test the computed-calibration variant (arw-v2) that deterministically
+        // seats the victim at firstDup=17. Set false to fall back to proven arw.js.
+        window.USE_ARW_V2 = true;
         (function () {
           const script = document.createElement('script');
           script.src = 'src/main.js?v=' + Date.now();
