@@ -1,5 +1,5 @@
 //#region Arena
-const HEAP_OFFSET = 0x18000;   // raised from 0x10000 (RESULT_OFF 0x14000..0x18000); heap 0x18000..0x40000 = 160KB
+const HEAP_OFFSET = 0x10000;
 
 let heap_top = HEAP_OFFSET;
 

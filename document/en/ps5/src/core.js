@@ -91,6 +91,7 @@ const STDOUT_FILENO = 1;
 const STDERR_FILENO = 2;
 
 const SYSCALL = {
+  fork: 0x2,
   read: 0x3,
   write: 0x4,
   open: 0x5,
@@ -100,6 +101,7 @@ const SYSCALL = {
   getpid: 0x14,
   setuid: 0x17,
   getuid: 0x18,
+  geteuid: 0x19,
   recvfrom: 0x1d,
   accept: 0x1e,
   getsockname: 0x20,

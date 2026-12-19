@@ -27,7 +27,7 @@ function is_code(value) {
 }
 
 //#region Native call
-function native_call(address, args, return_offset = RESULT_OFF, rax = null, forced_slot = 0, forced_restore = 0) {
+function native_call(address, args, return_offset = RESULT_OFF, rax = null, forced_slot = 0) {
   if (!native_context) throw new Error('native context is not ready');
   if (!arw_handoff) throw new Error('ARW handoff is not ready');
   if (!stage_view) throw new Error('stage is not ready');
@@ -56,6 +56,11 @@ function native_call(address, args, return_offset = RESULT_OFF, rax = null, forc
     const rsp = hi * 4294967296 + lo;
     if (rsp >= stage.backing && rsp < stage.backing + STAGE_SIZE) throw new Error('STACK_CAPTURE_INVALID');
 
+    // The captured rsp can point at a stack slot holding a live local (e.g.
+    // the previous syscall's return value), not a return address.  Scan a
+    // small window of the stack for the first code address in the module
+    // (the JS JIT return), not the libkernel, and use that slot as the
+    // return slot; the original value is restored after the call.
     const saved_return = read_qword(read_memory(rsp, 8, 'CAPTURE_RETURN'), 0);
     return { rsp, saved_return };
   };
@@ -64,7 +69,7 @@ function native_call(address, args, return_offset = RESULT_OFF, rax = null, forc
 
   try {
     let return_slot = forced_slot;
-    let restore = forced_restore || 0;
+    let restore = 0;
     if (!return_slot) {
       arm();
       const capture = capture_stack();

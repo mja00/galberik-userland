@@ -1,10 +1,13 @@
-logs/*
+logs/
+**/logs/
+*.log
 dump/*
 !dump/.gitkeep
 config/dns.conf
 certs/*.pem
-!certs/localhost.pem
 certs/*.key
+pppoe/logs/
+pppoe/*.bin
 __pycache__/
 *.pyc
 .DS_Store

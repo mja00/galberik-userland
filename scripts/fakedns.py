@@ -475,6 +475,19 @@ class RuleError_BadFormat(Exception):
         print("\n!! Not Enough Parameters for rule on rulefile line #%d\n\n" % lineno)
 
 
+def _self_ip():
+    # "This computer" address. Prefer the interface fakedns was bound to (host.py passes the
+    # detected public/LAN IP); the old hostname+".local" mDNS lookup only works on a LAN box with
+    # avahi and raises gaierror on a public host like dionysus.
+    iface = getattr(args, "iface", "0.0.0.0")
+    if iface and iface != "0.0.0.0":
+        return iface
+    try:
+        return socket.gethostbyname(socket.gethostname() + ".local")
+    except socket.error:
+        return "127.0.0.1"
+
+
 class RuleEngine2:
 
     # replaces the self keyword, but could be expanded to any keyword replacement
@@ -482,12 +495,7 @@ class RuleEngine2:
         # Deal with the user putting "self" in a rule (helpful if you don't know your IP)
         for ip in ips:
             if ip.lower() == 'self':
-                try:
-                    self_ip = socket.gethostbyname(socket.gethostname()+".local")
-                except socket.error:
-                    print(">> Could not get your IP address from your " \
-                          "DNS Server.")
-                    self_ip = '127.0.0.1'
+                self_ip = _self_ip()
                 ips[ips.index(ip)] = self_ip
         return ips
 
@@ -605,7 +613,7 @@ class RuleEngine2:
         if not args.no_user_guide:
             if "manuals.playstation" in query.domain.decode():
                 print(">> Matched Request to this computer - " + query.domain.decode())
-                return A(query, socket.gethostbyname(socket.gethostname()+".local")).make_packet()
+                return A(query, _self_ip()).make_packet()
 
         if not args.no_ps_blocking:
             if "playstation" in query.domain.decode() or "sonyentertainmentnetwork" in query.domain.decode() or "scea" in query.domain.decode():

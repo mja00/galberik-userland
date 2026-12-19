@@ -1,0 +1,33 @@
+# pppd options for the PS5 PPPoE serving stack (rp-pppoe pppoe-server).
+# Loaded via `pppoe-server -O <this file>`. See pppwn/serve_ppp.sh.
+#
+# Goal: bring a real ppp0 up with the console so the existing DNS/HTTPS probe
+# stack can serve the User's Guide over the link, while our raw LCP injector
+# (leak.py --inject) separately trips sppp_lcp_RCR. pppd owns the stable link;
+# our injected Configure-Request fires the overflow (pppd ignores the console's
+# reply because its LCP Identifier won't match pppd's own outstanding request).
+
+# No authentication phase: the server does not propose PAP/CHAP, so the console
+# connects straight through to IPCP regardless of the username/password it has
+# configured. (We want the link up fast, not real auth.)
+noauth
+
+# Push our DNS to the console so manuals.playstation.net resolves to the ppp0
+# host IP (10.64.0.1) where probe_redirect.py answers. Overwritten per-run by
+# serve_ppp.sh via `ms-dns`, kept here as the default.
+ms-dns 10.64.0.1
+
+# Link hygiene.
+mru 1492
+mtu 1492
+lcp-echo-interval 30
+lcp-echo-failure 4
+noccp
+novj
+novjccomp
+nodefaultroute
+noproxyarp
+# Keep pppd from touching the host's resolv.conf / default route.
+nodetach
+# Quiet, predictable negotiation so the injected Configure-Request stands out.
+nodeflate
