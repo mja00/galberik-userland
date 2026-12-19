@@ -62,10 +62,12 @@ DNS_SCRIPT = os.path.join(ROOT, "scripts", "fakedns.py")
 
 
 class RequestHandler(http.server.SimpleHTTPRequestHandler):
-    # HTTP/1.0 (the library default) closes the socket after every response, so
-    # each synchronous beacon paid a fresh TCP+TLS handshake (~36 ms measured
-    # from the console). Keep-alive turns that into one round trip.
-    protocol_version = "HTTP/1.1"
+    # HTTP/1.0 closes the socket after every response. This is REQUIRED: HTTP/1.1
+    # keep-alive leaves ~7 persistent connection fds open in WebContent at groom
+    # time, shifting the fd-dup baseline from 14 to 17 — the failing calibration
+    # regime (every firstDup=17 run is ready=0). Closing per-response keeps the
+    # process at firstDup=14 (the passing regime MotoSquid uses). Worth the handshakes.
+    protocol_version = "HTTP/1.0"
 
     def log_request(self, code="-", size="-"):
         if not self.path.startswith("/beacon/"):
