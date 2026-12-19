@@ -13,11 +13,7 @@
       }
 
       #console {
-        position: absolute;
-        top: 64px;
-        left: 0;
-        right: 0;
-        bottom: 0;
+        height: 100%;
         margin: 0;
         padding: 20px;
         font-size: 12px;
@@ -27,88 +23,10 @@
         background-color: #131416;
         color: #c1c2c5;
       }
-
-      #status {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 64px;
-        box-sizing: border-box;
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        padding: 0 20px;
-        font-family: 'Lucida Console', 'Courier New', 'Menlo', monospace;
-        font-size: 22px;
-        font-weight: bold;
-        letter-spacing: 1px;
-        color: #fff;
-        background-color: #2a2d31;
-        border-bottom: 2px solid #3a3d41;
-        transition: background-color 0.2s;
-      }
-
-      #status .dot {
-        width: 18px;
-        height: 18px;
-        border-radius: 50%;
-        background-color: #c1c2c5;
-        flex: 0 0 auto;
-      }
-
-      #status .sub {
-        font-size: 14px;
-        font-weight: normal;
-        opacity: 0.85;
-        margin-left: auto;
-        text-align: right;
-      }
-
-      /* loading: pulsing amber */
-      #status.s-load { background-color: #4a3a12; }
-      #status.s-load .dot { background-color: #f5a623; animation: pulse 1s ease-in-out infinite; }
-      /* running: pulsing blue */
-      #status.s-run { background-color: #123a4a; }
-      #status.s-run .dot { background-color: #3aa0f5; animation: pulse 1s ease-in-out infinite; }
-      /* success: solid green */
-      #status.s-ok { background-color: #14401c; }
-      #status.s-ok .dot { background-color: #2ecc57; }
-      /* miss (safe, no hit): solid grey-blue */
-      #status.s-miss { background-color: #33383f; }
-      #status.s-miss .dot { background-color: #8a93a0; }
-      /* fail/panic: solid red */
-      #status.s-fail { background-color: #4a1414; }
-      #status.s-fail .dot { background-color: #f5433a; }
-
-      @keyframes pulse {
-        0% { opacity: 1; }
-        50% { opacity: 0.35; }
-        100% { opacity: 1; }
-      }
     </style>
   </head>
   <body>
-    <div id="status" class="s-load">
-      <span class="dot"></span>
-      <span id="status-text">LOADING…</span>
-      <span class="sub" id="status-sub">fetching exploit scripts</span>
-    </div>
     <pre id="console"></pre>
-    <script>
-      // Visual status banner — lets the operator see LOADING / RUNNING / result
-      // at a glance instead of parsing raw beacon text.
-      window.setStatus = function (cls, text, sub) {
-        try {
-          var el = document.getElementById('status');
-          if (el) el.className = cls;
-          var t = document.getElementById('status-text');
-          if (t && text != null) t.textContent = text;
-          var s = document.getElementById('status-sub');
-          if (s && sub != null) s.textContent = sub;
-        } catch (e) {}
-      };
-    </script>
     <!-- POC plan selection. payload.js is the clean base chain; probes are
          selected explicitly for a probe session. -->
     <script>
@@ -382,12 +300,7 @@
       // probe694 (DONE, verified #260) — hit6144; pre-escalation altUid/svuid48/cap62 all0,
       //                     capHiSet=0x60000380, rootFinal=1; fchown wrote full u32
       //                     0x11223344/0x55667788 (wOk=1) and zeroed both (wzOk=1); cleanup8234.
-      // probe722 (ACTIVE) — GPU vmid-table leaf patch path; falls back to probe714 PTE-remap.
-      //                    Chosen to sidestep the alias/candidate groom stage (ncand=0) that
-      //                    stalls on launch "fat" consoles.
-      // probe714 — PTE-remap write of security_flags via extra copy page:
-      //                    walk S/alias/ptePage/testVA, read copy page PTE; remap read S page,
-      //                    modify flags, remap S PTE to copy page, TLB thrash, verify.
+      // probe757 (ACTIVE) — stock elfldr v0.28 outer: native 14.00 kernel offsets + v0.27/28 elfldr_spawn (breakat libkernel+15, eboot main_offset 63) + separate socksrv spawn for stable port 9021.
       window.POC_SCRIPT = 'payload.probe757.js';
       // window.POC_ROUNDS = 23;
       // window.POC_SCRIPT = 'payload.probe582.js';
