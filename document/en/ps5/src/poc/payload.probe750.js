@@ -2044,7 +2044,7 @@ function poc_done() {
             const phoff = p749U64(elfBytes, 0x20);
             const phentsize = dv.getUint16(0x36, true), phnum = dv.getUint16(0x38, true);
             q.elfMagic = magic; q.elfEntry = Number(entry); q.elfPhnum = phnum;
-            let ok = (magic === 0x464c457f && (etype === 2 || etype === 3) && mach === 62 && phentsize === 56 && phnum >= 2 && entry > 0n && entry < BigInt(P749_IMG_SIZE));
+            let ok = (magic === 0x464c457f && (etype === 2 || etype === 3) && mach === 62 && phentsize === 56 && phnum >= 2 && entry >= 0n && entry < BigInt(P749_IMG_SIZE));
             let loads = 0, dynOff = -1, dynSize = 0, pFileszTotal = 0;
             if (ok) {
               for (let i = 0; i < phnum; i++) {
