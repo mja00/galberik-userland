@@ -2221,6 +2221,13 @@ function flush_beacons() {
 }
 
 function verdict(value, kind) {
+  // RCE setup aborted (calibration/reclaim miss) before the kernel chain ran.
+  // Distinct from a clean groom miss: the WebKit stage itself didn't complete.
+  try {
+    if (kind !== 'pass' && typeof globalThis.setStatus === 'function') {
+      globalThis.setStatus('s-miss', 'SETUP MISS', 'RCE calibration failed \u2014 reload to retry');
+    }
+  } catch (ignore_v_status) {}
   settle(value, kind === 'pass');
 }
 
