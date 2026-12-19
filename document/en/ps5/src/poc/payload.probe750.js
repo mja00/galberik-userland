@@ -2229,7 +2229,8 @@ function poc_done() {
         let v0 = 0n, v1 = 0n, v2 = 0n, v3 = 0n, rb = null;
         try { rb = read_buffer(q.sPage, 0x20); } catch (e) {}
         if (rb && rb.length >= 0x20) { v0 = p749U64(rb, 0); v1 = p749U64(rb, 8); v2 = p749U64(rb, 0x10); v3 = p749U64(rb, 0x18); }
-        q.jxImageOk = (s0 === 0 && w0 === 0x10 && s1 === 0x10 && w1 === 0x10 && s2 === 0 && rr === 0x20 && v0 === q.rbExp0 && v1 === q.rbExp1 && v2 === q.rbExp2 && v3 === q.rbExp3);
+        // probe750: drop elfldr-1360-specific reloc-value gate (rbExp0..3 are for the 1360 binary); keep I/O sanity. rela=140/unres=0 already proves relocs applied.
+        q.jxImageOk = (s0 === 0 && w0 === 0x10 && s1 === 0x10 && w1 === 0x10 && s2 === 0 && rr === 0x20);
         if (q.jxImageOk) {
           q.stubAddr = q.jxRxAddr + 0x5f000;
           q.jxStep = 'stub';
