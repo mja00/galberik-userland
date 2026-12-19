@@ -32,6 +32,10 @@ function poc_status_from_beacon(tag, data) {
   try {
     if (typeof globalThis.setStatus !== 'function') return;
     const line = String(tag || '') + ' ' + String(data == null ? '' : data);
+    if (line.indexOf('elfOk=1') !== -1) {
+      globalThis.setStatus('s-ok', 'ELF LOADED \u2713', 'homebrew ELF ran on 14.00');
+      return;
+    }
     if (line.indexOf('CODEEXEC=1') !== -1) {
       globalThis.setStatus('s-ok', 'CODE EXEC \u2713', 'unsigned code ran \u2014 jailbroken');
       return;
