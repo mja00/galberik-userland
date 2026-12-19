@@ -315,9 +315,10 @@
       if (window.APNG_PROBE) {
         window.location.replace(window.APNG_GROOM ? 'probe_apng_groom.html' : 'probe_apng_rgb.html');
       } else {
-        // A/B: test the computed-calibration variant (arw-v2) that deterministically
-        // seats the victim at firstDup=17. Set false to fall back to proven arw.js.
-        window.USE_ARW_V2 = true;
+        // A/B result: computed-calibration arw-v2 made firstDup=17 WORSE on-console
+        // (seat fired but 12903-string fill churned the heap; ready stayed 0).
+        // Reverted to proven arw.js. Keep false.
+        window.USE_ARW_V2 = false;
         (function () {
           const script = document.createElement('script');
           script.src = 'src/main.js?v=' + Date.now();
