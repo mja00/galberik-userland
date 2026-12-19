@@ -377,7 +377,10 @@ function p756FindTablePage(c2, q) {
     const pushFd = (fd) => {
       if (fd >= q.firstDup && fd <= q.lastDup && fd < 16384 && !seen.has(fd)) { seen.add(fd); cands.push(fd); }
     };
-    const fdSpread = Math.max(Math.abs(q.fdAlign || 0), 8);
+    // At firstDup=14 (clean slim state) use MotoSquid's exact proven path (no spread,
+    // the ncand=1 win). Only the displaced fat/bad-heap state (firstDup!=14) needs the
+    // ZigZag wide near-fd scan to find the shifted slot.
+    const fdSpread = (q.firstDup === 14) ? 0 : Math.max(Math.abs(q.fdAlign || 0), 8);
     for (let k = 0; k < 49; k++) {
       const num = k * 0x4000 + s - 8;
       if (num >= 0 && (num % 0x30) === 0) {
