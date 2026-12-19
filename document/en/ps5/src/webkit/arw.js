@@ -1,12 +1,15 @@
 //#region Constants
-// Carrier count selects which heap cluster the CSSFontFace victim lands in.
-// CRITICAL: do NOT use localStorage here. PS5 WebKit backs localStorage with a SQLite
-// WAL database that opens 3 fds (.db + -wal + -shm) in WebContent -> shifts firstDup
-// 14->17 (off the stable slim regime that lands hits consistently). We pin the proven
-// winning count (2000) instead of sweeping. Override with window.FACE_CARRIER_COUNT.
+// Carrier count selects which heap cluster the CSSFontFace victim lands in; no single
+// count calibrates reliably at firstDup=17, so rotate a spread across loads. We rotate via
+// Date.now() (each fresh WebContent load has a distinct timestamp) instead of localStorage:
+// PS5 WebKit backs localStorage with a SQLite WAL DB that opens 3 fds and would itself
+// perturb the heap. This storage-free rotation keeps firstDup unaffected.
 function _faceCarrierCount() {
   if (typeof globalThis !== 'undefined' && globalThis.FACE_CARRIER_COUNT) return globalThis.FACE_CARRIER_COUNT;
-  return 2000;
+  var sweep = [2000, 3000, 1500, 1000, 2500, 768, 500, 256];
+  var i = (Date.now() >>> 4) % sweep.length;
+  if (typeof globalThis !== 'undefined') { globalThis._faceSweepIdx = i; globalThis._faceCarriers = sweep[i]; }
+  return sweep[i];
 }
 const FACE_CARRIER_COUNT = _faceCarrierCount();
 if (typeof globalThis !== 'undefined' && !globalThis._faceCarriers) globalThis._faceCarriers = FACE_CARRIER_COUNT;
