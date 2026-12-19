@@ -1,5 +1,5 @@
 //#region Constants
-const FACE_CARRIER_COUNT = 2000;
+const FACE_CARRIER_COUNT = (typeof globalThis !== 'undefined' && globalThis.FACE_CARRIER_COUNT) || 2000;
 // Runtime geometry variant: default is the tuned 1700-pair lottery chain.
 // Set window.PAIR_VARIANT='small' for the 1200-pair memory experiment.
 const VARIANT_SMALL = typeof globalThis !== 'undefined' && globalThis.PAIR_VARIANT === 'small';
