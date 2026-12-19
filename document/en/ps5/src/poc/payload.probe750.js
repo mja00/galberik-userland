@@ -34,7 +34,7 @@ const P749_TOTAL_DUPS = P749_PRE_TOTAL + P749_POST_TOTAL; // 8220
 const P749_CLOSE_PER_ROUND = 690;
 const P749_FAKE_FLAGS = 0x1234567b;
 const P749_MAGIC = 0x1122334455667788n;
-const P749_ELF_LEN = 397024;
+const P749_ELF_LEN = 394568; // probe750: our elfldr-ps5.elf v0.28 (14.00-native)
 const P749_SYMS = {
   __error: [0, 0xf890],
   close: [0, 0x27650],
