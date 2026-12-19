@@ -377,9 +377,14 @@ function p756FindTablePage(c2, q) {
     const pushFd = (fd) => {
       if (fd >= q.firstDup && fd <= q.lastDup && fd < 16384 && !seen.has(fd)) { seen.add(fd); cands.push(fd); }
     };
+    const fdSpread = Math.min(Math.abs(q.fdAlign || 0), 8);
     for (let k = 0; k < 49; k++) {
       const num = k * 0x4000 + s - 8;
-      if (num >= 0 && (num % 0x30) === 0) pushFd(num / 0x30);
+      if (num >= 0 && (num % 0x30) === 0) {
+        const fd = num / 0x30;
+        pushFd(fd);
+        for (let delta = 1; delta <= fdSpread; delta++) { pushFd(fd - delta); pushFd(fd + delta); }
+      }
     }
     if (cands.length === 0) continue;
     const cand = { pg, s, fp: bestfp, count: bestcount, total, cands };
