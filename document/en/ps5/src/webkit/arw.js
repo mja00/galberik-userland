@@ -1,5 +1,5 @@
 //#region Constants
-const FACE_CARRIER_COUNT = 256;
+const FACE_CARRIER_COUNT = (typeof globalThis !== 'undefined' && globalThis.FACE_CARRIER_COUNT) || 2000;
 // Runtime geometry variant: default is the tuned 1700-pair lottery chain.
 // Set window.PAIR_VARIANT='small' for the 1200-pair memory experiment.
 const VARIANT_SMALL = typeof globalThis !== 'undefined' && globalThis.PAIR_VARIANT === 'small';
@@ -7,7 +7,7 @@ const STREAM_PAIR_COUNT = VARIANT_SMALL ? 1200 : 1700;
 const STRING_CHAR_COUNT = 60;
 // probe750: pre-load 0x50-class groom so the CSSFontFace m_clients table lands in a fresh
 // bmalloc chunk INTERIOR, not the last page (which trips CAL_TARGET_CHUNK_BOUNDARY on our console).
-const CAL_GROOM_COUNT = (typeof globalThis !== 'undefined' && globalThis.CAL_GROOM_COUNT) || 2048;
+const CAL_GROOM_COUNT = (typeof globalThis !== 'undefined' && globalThis.CAL_GROOM_COUNT) || 0;
 const cal_groom = [];
 const HASH_TABLE_OFFSET = 28;
 const HASH_TABLE_SIZE = 0x00400000;
