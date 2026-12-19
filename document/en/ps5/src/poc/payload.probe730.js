@@ -343,6 +343,7 @@ function poc_prepare() {
   q.opt = p730M(0x10);
   q.ts = p730M(0x10);
   q.out1 = p730M(0x10);
+  q.nbuf = p730M(0x1900);
   q.out2 = p730M(0x10);
   q.out3 = p730M(0x10);
   q.out4 = p730M(0x10);
@@ -423,6 +424,7 @@ function poc_prepare() {
   q.jitC1LoBack = -1; q.jitC1HiBack = -1; q.jitA82Back = -1; q.jitW1 = -1; q.jitW2 = -1; q.jitBitsOk = false;
   q.jxStep = 'idle'; q.jxExecFd = -1; q.jxWriteFd = -1; q.jxRxAddr = -1; q.jxRwAddr = -1; q.jxEax = -2; q.jxOk = false; q.jxWrote = false; q.jxCopied = false;
   q.jxMem = 0n; q.jxMemOk = false; q.jxRet = 0n; q.jxRetOk = false; q.jxPidOk = false; q.jxFunc = 0; q.notifyPtr = 0; q.notifyPrep = false; q.jxNotifyOk = false;
+  q.notifiedJB = false; q.notifiedELF = false;
   q.ctxPtr = 0; q.ctxPrep = false; q.jxEntry = 0; q.jxSumOk = false;
   q.elfOk = false; q.elfMagic = 0; q.elfEntry = 0; q.elfPhnum = 0; q.elfPfilesz = 0;
   p730 = q;
@@ -1000,6 +1002,31 @@ function poc_run() {
       }
     } else if (q.phase === 'cleanup') {
       q.cleanupN = 0;
+      // On-screen milestone toasts (fire once, only after confirmed success; cleanup runs after
+      // the debug-menu write and ELF run, so a notify fault cannot undo what already landed).
+      if (!q.notifiedJB && q.verifyOk && q.nbuf) {
+        q.notifiedJB = true;
+        try {
+          write_buffer(q.nbuf, new Uint8Array(0xc30));
+          write32(q.nbuf + 0x10, 0xffffffff);
+          write32(q.nbuf + 0x2c, 1);
+          write_string(q.nbuf + 0x2d, 'FORGE 14.00 JAILBROKEN - root + kernel R/W + Debug Settings');
+          write_string(q.nbuf + 0x42d, 'cxml://psnotification/tex_icon_system');
+          calls.push({ address: native_context.targets.notify_fn, args: [0, q.nbuf, 0xc30, 0], tag: 'notifyJB' });
+        } catch (e) {}
+      }
+      if (!q.notifiedELF && q.elfOk && q.jxOk && q.nbuf) {
+        q.notifiedELF = true;
+        try {
+          const nb = q.nbuf + 0xc30;
+          write_buffer(nb, new Uint8Array(0xc30));
+          write32(nb + 0x10, 0xffffffff);
+          write32(nb + 0x2c, 1);
+          write_string(nb + 0x2d, 'FORGE ELF LOADER UP - homebrew running on 14.00');
+          write_string(nb + 0x42d, 'cxml://psnotification/tex_icon_system');
+          calls.push({ address: native_context.targets.notify_fn, args: [0, nb, 0xc30, 0], tag: 'notifyELF' });
+        } catch (e) {}
+      }
       if (q.closeEnabled && q.cleanupCur <= q.cleanupEnd) {
         const n = Math.min(P730_CLOSE_PER_ROUND, q.cleanupEnd - q.cleanupCur + 1);
         q.cleanupStartUsed = q.cleanupCur;
