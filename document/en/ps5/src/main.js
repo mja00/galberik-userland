@@ -95,7 +95,10 @@ async function main() {
     logger.info(`geometry: placeholder values for ${FW_VERSION}`);
   }
   await load_script('src/firmware/impl.js?v=' + Date.now());
-  await load_script('src/webkit/arw.js?v=' + Date.now());
+  // A/B: window.USE_ARW_V2 (set in index.html) selects the computed-calibration
+  // variant; default is the proven arw.js. No localStorage (would shift firstDup).
+  const _arwFile = (typeof window !== 'undefined' && window.USE_ARW_V2) ? 'arw-v2' : 'arw';
+  await load_script('src/webkit/' + _arwFile + '.js?v=' + Date.now());
   await load_script('src/native/boot.js?v=' + Date.now());
   await load_script('src/native/rop.js?v=' + Date.now());
   await load_script('src/native/call.js?v=' + Date.now());
