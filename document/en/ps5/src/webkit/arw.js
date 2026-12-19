@@ -1,5 +1,23 @@
 //#region Constants
-const FACE_CARRIER_COUNT = (typeof globalThis !== 'undefined' && globalThis.FACE_CARRIER_COUNT) || 2000;
+// Carrier count selects which heap cluster the CSSFontFace victim lands in (one passes
+// calibration, the other hits CAL_TARGET_CHUNK_BOUNDARY). The winning count depends on the
+// boot's heap baseline (firstDup=14 vs 17), so sweep a spread across reloads until one
+// calibrates. sessionStorage advances the index each load; an explicit override wins.
+function _faceCarrierCount() {
+  if (typeof globalThis !== 'undefined' && globalThis.FACE_CARRIER_COUNT) return globalThis.FACE_CARRIER_COUNT;
+  var sweep = [2000, 256, 1000, 500, 1500, 768, 3000, 384];
+  // localStorage (disk-backed, per-origin) survives the fresh WebContent that circle->cross
+  // spawns, so the index actually advances across reloads. sessionStorage would reset to 0.
+  try {
+    var i = parseInt(localStorage.getItem('face_sweep') || '0', 10) || 0;
+    localStorage.setItem('face_sweep', String((i + 1) % sweep.length));
+    globalThis._faceSweepIdx = i % sweep.length;
+    globalThis._faceCarriers = sweep[i % sweep.length];
+    return sweep[i % sweep.length];
+  } catch (e) { return 2000; }
+}
+const FACE_CARRIER_COUNT = _faceCarrierCount();
+if (typeof globalThis !== 'undefined' && !globalThis._faceCarriers) globalThis._faceCarriers = FACE_CARRIER_COUNT;
 // Runtime geometry variant: default is the tuned 1700-pair lottery chain.
 // Set window.PAIR_VARIANT='small' for the 1200-pair memory experiment.
 const VARIANT_SMALL = typeof globalThis !== 'undefined' && globalThis.PAIR_VARIANT === 'small';
