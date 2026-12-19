@@ -1,20 +1,12 @@
 //#region Constants
-// Carrier count selects which heap cluster the CSSFontFace victim lands in (one passes
-// calibration, the other hits CAL_TARGET_CHUNK_BOUNDARY). The winning count depends on the
-// boot's heap baseline (firstDup=14 vs 17), so sweep a spread across reloads until one
-// calibrates. sessionStorage advances the index each load; an explicit override wins.
+// Carrier count selects which heap cluster the CSSFontFace victim lands in.
+// CRITICAL: do NOT use localStorage here. PS5 WebKit backs localStorage with a SQLite
+// WAL database that opens 3 fds (.db + -wal + -shm) in WebContent -> shifts firstDup
+// 14->17 (off the stable slim regime that lands hits consistently). We pin the proven
+// winning count (2000) instead of sweeping. Override with window.FACE_CARRIER_COUNT.
 function _faceCarrierCount() {
   if (typeof globalThis !== 'undefined' && globalThis.FACE_CARRIER_COUNT) return globalThis.FACE_CARRIER_COUNT;
-  var sweep = [2000, 256, 1000, 500, 1500, 768, 3000, 384];
-  // localStorage (disk-backed, per-origin) survives the fresh WebContent that circle->cross
-  // spawns, so the index actually advances across reloads. sessionStorage would reset to 0.
-  try {
-    var i = parseInt(localStorage.getItem('face_sweep') || '0', 10) || 0;
-    localStorage.setItem('face_sweep', String((i + 1) % sweep.length));
-    globalThis._faceSweepIdx = i % sweep.length;
-    globalThis._faceCarriers = sweep[i % sweep.length];
-    return sweep[i % sweep.length];
-  } catch (e) { return 2000; }
+  return 2000;
 }
 const FACE_CARRIER_COUNT = _faceCarrierCount();
 if (typeof globalThis !== 'undefined' && !globalThis._faceCarriers) globalThis._faceCarriers = FACE_CARRIER_COUNT;
