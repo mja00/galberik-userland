@@ -319,6 +319,11 @@
         // (seat fired but 12903-string fill churned the heap; ready stayed 0).
         // Reverted to proven arw.js. Keep false.
         window.USE_ARW_V2 = false;
+        // fd17 realloc-miss fix (swarm, evidence-backed): kfake lands in-table as a
+        // 44-fd run but the 8 coarse candidates miss it off-grid. The dense pitch-40
+        // band scan (R16 reads only, ROP-capped at 160) recovers off-residue hits.
+        // Safe/additive — can't break the groom. Set false to A/B revert.
+        window.P756_WIDEN_SCAN = true;
         (function () {
           const script = document.createElement('script');
           script.src = 'src/main.js?v=' + Date.now();
