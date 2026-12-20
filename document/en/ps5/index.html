@@ -324,6 +324,11 @@
         // band scan (R16 reads only, ROP-capped at 160) recovers off-residue hits.
         // Safe/additive — can't break the groom. Set false to A/B revert.
         window.P756_WIDEN_SCAN = true;
+        // fd17 donor-freshness fix (StaleDonorHigh/mistral): move the R15 free
+        // between d15a/d15b -> R15 staleness 0 -> located-tail runs shift from
+        // high p24 (stale, miss) toward 0-6 (fresh, hit). Reversible; total dups
+        // unchanged (8220, lastDup=8236, <=680 dups/ROP chain). Set false to revert.
+        window.FD17_FRESH = true;
         (function () {
           const script = document.createElement('script');
           script.src = 'src/main.js?v=' + Date.now();
