@@ -301,7 +301,19 @@
       //                     capHiSet=0x60000380, rootFinal=1; fchown wrote full u32
       //                     0x11223344/0x55667788 (wOk=1) and zeroed both (wzOk=1); cleanup8234.
       // probe757 (ACTIVE) — stock elfldr v0.28 outer: native 14.00 kernel offsets + v0.27/28 elfldr_spawn (breakat libkernel+15, eboot main_offset 63) + separate socksrv spawn for stable port 9021.
-      window.POC_SCRIPT = 'payload.probe757.js';
+      // probe750 (14-tuned, hit=14) + appcache closes at round 0: forces firstDup=14
+      // deterministically (closes the Guide's ApplicationCache.db fds 5/8/9 on a
+      // 17-state; EBADF no-op on a native-14 boot). Testing whether 14 + closes
+      // lands reliably. probe757 (17-tuned, hit=342) is the fallback; fd_paths.js
+      // re-validates the fd set.
+      window.POC_SCRIPT = 'payload.probe750.js';
+      // window.POC_SCRIPT = 'payload.probe757.js';
+      // window.POC_SCRIPT = 'fd_paths.js';
+      // Pin the carrier count: arw.js rotates [2000,3000,1500,1000,2500,768,500,256]
+      // by Date.now() (a firstDup=17 artifact). At 14, 2000 landed 0/10 while 1500/500
+      // seated the groom. Pin 1500 to stop the per-load gamble. Comment out to restore
+      // rotation; change the value to sweep for the best count on cold boots.
+      window.FACE_CARRIER_COUNT = 1500;
       // window.POC_ROUNDS = 23;
       // window.POC_SCRIPT = 'payload.probe582.js';
       // window.POC_ROUNDS = 8;
