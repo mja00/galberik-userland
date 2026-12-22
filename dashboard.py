@@ -46,6 +46,7 @@ class State:
         self.panel_opens = 0            # http-origin control panel opens
         self.panel_consoles = set()
         self.payloads = {}              # payload key -> confirmed socksrv pull count
+        self.nativity = {}              # ip -> {verdict, fw, fd, last}  (console nativity detector)
         self.events = deque(maxlen=400)   # recent interesting events
         self.started = time.time()
         self.last_line_ts = ""
@@ -174,6 +175,16 @@ class State:
             sidst["hen_attempt"] = True
             return
 
+        if tag == "CONSOLE_DETECT":
+            f = fields(data)
+            verdict = f.get("verdict", "?")
+            self.nativity[ip] = {"verdict": verdict, "fw": sidst["fw"],
+                                 "fd": f.get("firstDup", "?"), "last": ts}
+            reg = (" reg=" + f["reg"]) if f.get("reg") else ""
+            self._event(ts, "detect", ip, "%s fw=%s fD=%s baseReg=%s%s" % (
+                verdict, sidst["fw"], f.get("firstDup", "?"), f.get("baseReg", "?"), reg))
+            return
+
         if tag == "VERDICT":
             self._event(ts, "verdict", ip, "verdict pid=%s" % data.strip())
             return
@@ -189,6 +200,9 @@ class State:
                 totals["hellos"] += b["hellos"]
                 totals["codeexec"] += b["codeexec"]
                 totals["root"] += b["root"]
+            nativity = {}
+            for v in self.nativity.values():
+                nativity[v["verdict"]] = nativity.get(v["verdict"], 0) + 1
             return {
                 "uptime_s": round(time.time() - self.started, 1),
                 "last_line_ts": self.last_line_ts,
@@ -201,6 +215,7 @@ class State:
                 },
                 "fw": self.fw,
                 "arms": self.arms,
+                "nativity": nativity,
                 "consoles": consoles,
                 "events": list(self.events)[-120:][::-1],
             }
@@ -359,7 +374,7 @@ PAGE = """<!doctype html><html><head><meta charset=utf-8>
  .tag{display:inline-block;min-width:78px;font-weight:700}
  .k-hello{color:var(--acc)} .k-codeexec{color:var(--warn)} .k-root{color:var(--ok)}
  .k-HEN_LOADED{color:var(--ok)} .k-hen_nav{color:var(--acc)} .k-hen_xhr{color:var(--acc)}
- .k-verdict{color:var(--mut)} .k-hen_partial{color:var(--warn)}
+ .k-verdict{color:var(--mut)} .k-hen_partial{color:var(--warn)} .k-detect{color:var(--acc)}
  .k-payload{color:var(--ok)} .k-panel_open{color:var(--acc)} .k-panel{color:var(--mut)}
  .pill{padding:1px 7px;border-radius:20px;font-size:11px;border:1px solid var(--br)}
  .fw1410{color:var(--acc)} .fw1400{color:var(--ok)}
@@ -383,6 +398,10 @@ PAGE = """<!doctype html><html><head><meta charset=utf-8>
  <div>
   <div class=sec>per firmware</div>
   <table><thead><tr><th>fw</th><th>runs</th><th>codeexec</th><th>root</th><th>HEN loaded</th></tr></thead><tbody id=fw></tbody></table>
+ </div>
+ <div>
+  <div class=sec>console nativity (unique consoles)</div>
+  <div class=cards id=nativity></div>
  </div>
  <div>
   <div class=sec>force-14 A/B (known-17 consoles)</div>
@@ -418,6 +437,9 @@ async function tick(){
  const fws=Object.entries(r.fw).sort();
  document.getElementById('fw').innerHTML=fws.map(([f,b])=>
   `<tr><td class=${fwcls(f)}>${esc(f)}</td><td>${b.hellos}</td><td>${b.codeexec}</td><td>${b.root}</td><td>${b.hen_loads}</td></tr>`).join('')||'<tr><td colspan=5 class=mut>waiting…</td></tr>';
+ const nat=r.nativity||{}; const natOrder={slim:0,'slim-transient':1,'maybe-slim':2,fat:3,unknown:8};
+ const natKeys=Object.keys(nat).sort((a,b)=>(natOrder[a]??9)-(natOrder[b]??9));
+ document.getElementById('nativity').innerHTML=natKeys.map(k=>`<div class=card><div class=n>${nat[k]}</div><div class=l>${esc(k)}</div></div>`).join('')||'<div class=card><div class=n>0</div><div class=l>no detections yet</div></div>';
  const armOrder={control:0,fd14_fix:1,fd14_manual:2,fd14_c1500:3,fd14_c2000:4};
  const arms=Object.entries(r.arms||{}).sort((a,b)=>(armOrder[a[0]]??9)-(armOrder[b[0]]??9));
  document.getElementById('arms').innerHTML=arms.map(([a,b])=>{
