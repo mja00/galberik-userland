@@ -17,3 +17,10 @@ __pycache__/
 *.bak-*
 *.OURS.bak
 v1420/
+# live operational state (host-managed; synced by scripts/, never committed)
+.known17-ips*
+.ab-*-pct
+.dualdonor-pct
+.probe1410-boundary
+.ab-backup-*/
+.ruff_cache/
