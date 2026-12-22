@@ -1,0 +1,38 @@
+# rsync exclude list shared by pull-from-host.sh and deploy-to-host.sh.
+# Protects operational state + secrets + junk in BOTH directions, so a pull can't
+# overwrite local work and a deploy can't clobber the live fleet's A/B state.
+.git/
+.gitignore
+.checkpoints/
+/index.html
+logs/
+*.log
+__pycache__/
+.ruff_cache/
+*.pyc
+certs/
+dump/
+v1420/
+.venv/
+config/dns.conf
+# live operational state — owned by the running VPS, never synced:
+.known17-ips*
+.ab-*-pct
+.dualdonor-pct
+.probe1410-boundary
+acme/
+# backups / scratch:
+.ab-backup-*/
+*.bak
+*.bak-*
+*-bak-*
+*-backup-*
+*.wrong*
+*.pre-*
+*.orig
+*.orig.*
+*.bak.*
+host.py.bak*
+# local-only tooling/scratch the DNS host doesn't serve:
+drive_loader.py
+pppoe/
