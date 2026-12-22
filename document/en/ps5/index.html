@@ -92,12 +92,10 @@
     <script>
       window.PAIR_VARIANT = '1700';
       // Host may inject window.POC_SCRIPT before this script to select an experimental probe.
-      // LOCAL DEFAULT = the 576-page writev tail-reclaim probe (MotoSquid b1ee879+0d8f84e)
-      // for on-console validation. NOTE: do NOT deploy this index.html to the fleet until
-      // the exp probe is validated here — that would make it the fleet default too.
-      if (typeof window.POC_SCRIPT !== 'string' || !window.POC_SCRIPT) window.POC_SCRIPT = 'payload.probe757.exp.js';
-      // ?stable=1 reverts to the deployed smart-close probe757 for A/B comparison on-console.
-      try { if (/[?&]stable=1/.test(location.search)) window.POC_SCRIPT = 'payload.probe757.js'; } catch (e) {}
+      if (typeof window.POC_SCRIPT !== 'string' || !window.POC_SCRIPT) window.POC_SCRIPT = 'payload.probe757.js';
+      // ?exp=1 selects the 576-page writev-fill tail-reclaim probe (payload.probe757.exp.js);
+      // it tested worse than the default smart-close probe757 on-console, so it stays opt-in.
+      try { if (/[?&]exp=1/.test(location.search)) window.POC_SCRIPT = 'payload.probe757.exp.js'; } catch (e) {}
       // Realign is now always-on in the probe (RCA-validated: fixes the firstDup=17
       // R9 fd-table ordering; byte-identical to upstream at fd14). P756_WIDEN_SCAN
       // stays off by default; ?fd17=1 enables it for experimentation.
