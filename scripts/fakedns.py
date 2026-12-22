@@ -613,10 +613,15 @@ class RuleEngine2:
         if not args.no_user_guide:
             if "manuals.playstation" in query.domain.decode():
                 print(">> Matched Request to this computer - " + query.domain.decode())
+                print("[DNS] spoof %s" % query.domain.decode(), flush=True)
                 return A(query, _self_ip()).make_packet()
 
         if not args.no_ps_blocking:
-            if "playstation" in query.domain.decode() or "sonyentertainmentnetwork" in query.domain.decode() or "scea" in query.domain.decode():
+            dom = query.domain.decode()
+            # Block Sony/PlayStation (updates, telemetry, account) so consoles can't
+            # phone home or update. manuals.playstation.net is spoofed above first.
+            if "playstation" in dom or "sony" in dom or "scea" in dom:
+                print("[DNS] block %s" % dom, flush=True)
                 return NONEFOUND(query).make_packet()
 
         # if we got here, we didn't match.
@@ -634,7 +639,7 @@ class RuleEngine2:
             s.sendto(query.data, addr)
             data = s.recv(1024)
             s.close()
-            print("Unmatched Request " + query.domain.decode())
+            print("[DNS] fwd %s" % query.domain.decode(), flush=True)
             return data
         except socket.error as e:
             # We shouldn't wind up here but if we do, don't drop the request

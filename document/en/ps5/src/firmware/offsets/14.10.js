@@ -23,8 +23,8 @@ const OFFSETS = {
   wk_pop_r9_ret: 0x80536,
   wk_store_rax_ret: 0x385af,
   wk_pop_rsp_ret: 0xa1488,
-  // Same WebKit build as 14.00 (ROUNDTRIP_GATE exact=1); without these the native-targets builder
-  // threw via the impl Proxy and every 14.10 run died right after ROUNDTRIP_GATE (0 reached the kernel).
+  // Same WebKit build as 14.00 (ROUNDTRIP_GATE exact=1); these gadgets were missing and the
+  // native-targets builder threw via the impl Proxy, killing every 14.10 run after ROUNDTRIP_GATE.
   wk_mov_rax_ptr_rdi: 0x9b7e7,
   wk_mov_rdi_rax: 0x205b80b,
   wk_mov_rdx_rax: 0x2431255,

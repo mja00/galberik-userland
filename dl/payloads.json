@@ -1,0 +1,31 @@
+{
+  "name": "mart.fyi",
+  "payloads": [
+    {
+      "id": "webbrowser-martfyi",
+      "name": "Web Browser",
+      "filename": "browser.elf",
+      "url": "https://ps5.mart.fyi/dl/browser.elf",
+      "source": "https://ps5.mart.fyi/",
+      "description": "Web browser that opens ps5.mart.fyi.",
+      "last_update": "2026-12-20",
+      "version": "v1.0",
+      "category": "Internet",
+      "checksum": "0b10e121d0af565678164fb6828e6cfd7c8e993d398f19e1f314fdd6ca94be00",
+      "icon_key": "webbrowser"
+    },
+    {
+      "id": "ftpsrv",
+      "name": "FTP Server",
+      "filename": "ftpsrv-ps5.elf",
+      "url": "https://ps5.mart.fyi/dl/ftpsrv-ps5.elf",
+      "source": "https://ps5.mart.fyi/",
+      "description": "FTP server for file transfer over the network (ps5-payload-dev).",
+      "last_update": "2026-12-20",
+      "version": "v0.21.1",
+      "category": "System",
+      "checksum": "93a20d6279e41af4a3d7c5d19edfa7954711a30e6dee921f7a33f3e447ef2ab9",
+      "icon_key": "ftpsrv"
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PS5 HEN Panel</title>
+<style>
+  html,body{margin:0;background:#0b0f14;color:#e6edf3;font-family:system-ui,Arial,sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:18px}
+  h1{font-size:22px;margin:4px 0 2px}
+  .sub{color:#8b97a5;font-size:13px;margin-bottom:14px}
+  .card{background:#131a22;border:1px solid #223042;border-radius:12px;padding:16px;margin:12px 0}
+  .hen .big{font-size:20px;font-weight:700}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #1c2733}
+  .row:first-child{border-top:none}
+  .name{font-size:17px;font-weight:600}
+  .desc{color:#8b97a5;font-size:12px}
+  button{font-size:16px;font-weight:600;padding:12px 18px;border-radius:10px;border:1px solid #2d4e6f;
+         background:#1b2a3b;color:#dbe7f3;min-width:120px;cursor:pointer}
+  button:active{background:#25405c}
+  button[disabled]{opacity:.5}
+  .st{font-size:13px;padding:3px 10px;border-radius:999px;background:#20303f;color:#9fb3c6}
+  .st.ok{background:#153d22;color:#5ee08a}
+  .st.work{background:#3d3415;color:#e0cf5e}
+  .st.err{background:#3d1a15;color:#e08a5e}
+  .hint{color:#8b97a5;font-size:12px;margin-top:10px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PS5 Payload Panel</h1>
+  <div class="sub" id="sub">session - | fw -</div>
+
+  <div class="card hen">
+    <div class="row">
+      <div>
+        <div class="big">HEN (bootstrapper)</div>
+        <div class="desc" id="hen-desc">Full homebrew enabler. Loads automatically.</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span class="st work" id="st-hen">installing...</span>
+        <button id="b-hen" style="display:none">Load HEN</button>
+      </div>
+    </div>
+    <div class="desc" id="hen-warn" style="display:none;margin-top:8px">
+      &#9888; EARLY ALPHA: HEN remounts system partitions. A crash or hard power-cut while it is
+      active has forced consoles into Safe Mode / Reset PS5, which deletes all user data. Back up
+      saves first and always power off from the PS menu.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div><div class="name">FTP server</div><div class="desc">Browse / transfer files, port 2121</div></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span class="st" id="st-ftpsrv">idle</span>
+        <button id="b-ftpsrv">Load FTP</button>
+      </div>
+    </div>
+    <div class="row">
+      <div><div class="name">Shell server</div><div class="desc">Remote shell, port 2323</div></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span class="st" id="st-shsrv">idle</span>
+        <button id="b-shsrv">Load Shell</button>
+      </div>
+    </div>
+    <div class="row">
+      <div><div class="name">Klog server</div><div class="desc">Kernel log stream, port 3232</div></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span class="st" id="st-klogsrv">idle</span>
+        <button id="b-klogsrv">Load Klog</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint" id="hint">
+    HEN is installing. When it shows <b>installed</b>, you can load extra payloads.
+    If a payload stays <b>sent</b> and never confirms, the daemon may not be up yet &mdash; wait a few seconds and tap again.
+  </div>
+  <div class="hint" id="rejb" style="display:none">
+    Not working? <a id="rejb-link" href="#">Run the jailbreak again</a> (only after a reboot).
+  </div>
+</div>
+
+<script>
+(function(){
+  var qp = new URLSearchParams(location.search);
+  var SID = (qp.get('s')||'nosid').replace(/[^a-zA-Z0-9]/g,'').slice(0,32);
+  var FW  = (qp.get('fw')||'?').replace(/[^0-9.]/g,'').slice(0,8);
+  // Opened from /start on a console that is already jailbroken: nothing loads until tapped.
+  var MANUAL = qp.get('manual') === '1';
+  // socksrv pulls ELFs server-side, so this can be our box or an http CDN.
+  // Defaults to wherever this panel was served from (our :80).
+  var BASE = location.origin;            // e.g. http://151.80.59.238
+  var SOCK = 'http://127.0.0.1:9021/?uri=';
+  var PATHS = { hen:'/hen/bootstrapper.elf', ftpsrv:'/payloads/ftpsrv.elf',
+                shsrv:'/payloads/shsrv.elf', klogsrv:'/payloads/klogsrv.elf' };
+
+  document.getElementById('sub').textContent = 'session ' + SID + ' | fw ' + FW;
+
+  function plog(ev){ try{ var i=new Image(); i.src = BASE + '/panel-log?s=' + SID +
+      '&ev=' + encodeURIComponent(ev) + '&_=' + Date.now(); }catch(e){} }
+
+  function setSt(key, txt, cls){
+    var el = document.getElementById('st-' + key); if(!el) return;
+    el.textContent = txt; el.className = 'st' + (cls ? ' ' + cls : '');
+  }
+
+  // Fire-and-forget to socksrv. CORS hides the reply, but the request still
+  // reaches socksrv and triggers the server-side ELF pull. http origin -> http
+  // loopback is same-scheme, so no mixed-content block.
+  function trigger(key){
+    // Served directly by our box: socksrv's fetcher doesn't complete the 302 to the https CDN.
+    var elfurl = BASE + PATHS[key];
+    var url = SOCK + encodeURIComponent(elfurl);
+    try{ var im = new Image(); im.src = url; }catch(e){}
+    try{ fetch(url, {mode:'no-cors', cache:'no-store'}); }catch(e){}
+    plog(key + '=sent');
+    if(key !== 'hen') setSt(key, 'sent...', 'work');
+  }
+
+  // Pre-add the mart.fyi payload source so the Web Browser shows up in
+  // AniketosHEN's Payload Manager from the first boot. socksrv does TLS, so the
+  // absolute https URL is fine; fire-and-forget like the other payloads.
+  var seedFired = false;
+  function seedSources(){
+    if(seedFired) return; seedFired = true;
+    var url = SOCK + encodeURIComponent('https://ps5.mart.fyi/dl/seed-sources.elf');
+    try{ var im = new Image(); im.src = url; }catch(e){}
+    try{ fetch(url, {mode:'no-cors', cache:'no-store'}); }catch(e){}
+    plog('seed=sent');
+  }
+
+  var confirmed = {};
+  function markLoaded(list){
+    for(var i=0;i<list.length;i++){
+      var k = list[i];
+      if(confirmed[k]) continue;
+      confirmed[k] = true;
+      if(k === 'hen'){ setSt('hen','installed','ok');
+        try{ clearTimeout(henFallback); }catch(e){}
+        setTimeout(seedSources, 3000);  // let HEN settle, then pre-add our source
+        document.getElementById('hint').innerHTML =
+          'HEN installed. Adding the mart.fyi source &mdash; open Payload Manager to one-click install the Web Browser.'; }
+      else setSt(k, 'loaded', 'ok');
+      plog(k + '=confirmed');
+    }
+  }
+
+  // Manual mode: pulls from before this panel opened (an earlier run) don't count.
+  var baseline = null;
+  function poll(){
+    fetch(BASE + '/panel-status?s=' + SID, {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(!j || !j.loaded) return;
+        if(!MANUAL){ markLoaded(j.loaded); return; }
+        var n = j.n || {};
+        if(baseline === null){ baseline = n; return; }
+        markLoaded(Object.keys(n).filter(function(k){ return n[k] > (baseline[k] || 0); }));
+      })
+      .catch(function(){});
+  }
+  setInterval(poll, 2000); poll();
+
+  // wire payload buttons
+  ['ftpsrv','shsrv','klogsrv'].forEach(function(k){
+    document.getElementById('b-' + k).addEventListener('click', function(){ trigger(k); });
+  });
+
+  plog(MANUAL ? 'panel_open_manual' : 'panel_open');
+  if(MANUAL){
+    document.getElementById('hen-desc').textContent =
+      'Console is already jailbroken. If HEN is already running, loading it again restarts it.';
+    document.getElementById('hen-warn').style.display = 'block';
+    var hb = document.getElementById('b-hen');
+    hb.style.display = '';
+    hb.addEventListener('click', function(){ setSt('hen', 'installing...', 'work'); trigger('hen'); });
+    setSt('hen', 'idle');
+    document.getElementById('hint').innerHTML =
+      'Jailbreak detected. Tap a payload to load it. If one stays <b>sent</b> and never confirms, wait a few seconds and tap again.';
+    document.getElementById('rejb-link').href = 'https://' + location.host + '/document/en/ps5/index.html';
+    document.getElementById('rejb').style.display = 'block';
+  } else {
+    setTimeout(function(){ trigger('hen'); }, 400);
+  }
+
+  // Safety net: if the panel's loopback trigger hasn't loaded HEN in time (e.g.
+  // Image/fetch to socksrv is blocked on this webkit), fall back to the proven
+  // top-level nav so HEN still loads. That path loses the seed/panel UI, but HEN
+  // works -> the panel is safe as the default.
+  var henFallback = MANUAL ? null : setTimeout(function(){
+    if(confirmed['hen']) return;
+    plog('hen=navfallback');
+    try{ location.href = SOCK + encodeURIComponent(BASE + PATHS.hen); }catch(e){}
+  }, 15000);
+})();
+</script>
+</body>
+</html>

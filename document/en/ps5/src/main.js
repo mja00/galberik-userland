@@ -73,13 +73,6 @@ async function main() {
   // Cache-bust every asset: the Guide caches repeated asset URLs across
   // page loads AND reboots, so a static URL silently serves a stale file
   // after edits (proven 2026-12-09: patched boot.js never took effect).
-  if (typeof window !== 'undefined' && window.USE_CVE_ENTRY) {
-    // The CVE-2024-44308 groom is heap-adjacency + global-layout sensitive; run it
-    // in the FRESHEST context (before the chain populates heap/JIT/globals), closest
-    // to the jsc-isolation layout it was tuned in. cve_primitive is self-contained
-    // (only beacon is referenced, guarded), so it is safe to load before core.js.
-    await load_script('src/webkit/cve_primitive.js?v=' + Date.now());
-  }
   await load_script('src/core.js?v=' + Date.now());
   logger.init();
 
@@ -101,23 +94,25 @@ async function main() {
   if (!GEOMETRY.calibrated) {
     logger.info(`geometry: placeholder values for ${FW_VERSION}`);
   }
+  if (FW_VERSION === '14.10' && globalThis.POC_SCRIPT === 'payload.probe757.js') {
+    globalThis.POC_SCRIPT = 'payload.probe1410.js';
+    logger.info('firmware 14.10: selecting payload.probe1410.js');
+  }
+  // A/B force-14 arm on 14.00: probe757 is 17-tuned and misses at forced-14, so the
+  // force-14 arms run probe750 (14-tuned). Only set when host.py flagged this load.
+  if (FW_VERSION === '14.00' && globalThis.FORCE_FD14 === true && globalThis.POC_SCRIPT === 'payload.probe757.js') {
+    globalThis.POC_SCRIPT = 'payload.probe750.js';
+    logger.info('firmware 14.00 force-14 arm: selecting payload.probe750.js');
+  }
   await load_script('src/firmware/impl.js?v=' + Date.now());
-  // A/B: window.USE_ARW_V2 (set in index.html) selects the computed-calibration
-  // variant; default is the proven arw.js. No localStorage (would shift firstDup).
-  const _arwFile = (typeof window !== 'undefined' && window.USE_ARW_V2) ? 'arw-v2' : 'arw';
-  await load_script('src/webkit/' + _arwFile + '.js?v=' + Date.now());
+  await load_script('src/webkit/arw.js?v=' + Date.now());
   await load_script('src/native/boot.js?v=' + Date.now());
   await load_script('src/native/rop.js?v=' + Date.now());
   await load_script('src/native/call.js?v=' + Date.now());
   await load_script('src/native/arena.js?v=' + Date.now());
-  if (typeof window !== 'undefined' && window.USE_CVE_ENTRY) {
-    // Primitive was loaded first (fresh context); now the handoff builder, which
-    // reuses arw.js/boot.js globals.
-    await load_script('src/webkit/cve_entry.js?v=' + Date.now());
-  }
   await load_script('src/userland.js?v=' + Date.now());
 
-  const result = await (typeof window !== 'undefined' && window.USE_CVE_ENTRY ? cve_arw_main() : arw_main());
+  const result = await arw_main();
 
   if (!result.ok) {
     logger.error(`verdict: ${result.verdict}`);

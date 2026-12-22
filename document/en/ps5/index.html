@@ -5,15 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <title>PS5 Galberik Userland</title>
+    <script>
+      // Inline jailbroken check (replaces the old start.html hop): if the console's
+      // loopback loader (socksrv :9021) answers, it is already rooted -> go to the
+      // panel. Non-jailbroken: the fetch rejects and the exploit just runs. Loopback
+      // is reachable only from an http origin (mixed-content blocks it on https), so
+      // this is http-only; fire-and-forget, it never delays the groom.
+      (function () {
+        try {
+          if (location.protocol === 'http:') {
+            fetch('http://127.0.0.1:9021/jbcheck', { mode: 'no-cors', cache: 'no-store' })
+              .then(function () { location.replace('/panel?manual=1'); }, function () {});
+          }
+        } catch (e) {}
+      })();
+    </script>
     <style>
       html,
       body {
         height: 100%;
         margin: 0;
       }
+      body { display: flex; flex-direction: column; }
 
       #console {
-        height: 100%;
+        flex: 1;
+        min-height: 0;
         margin: 0;
         padding: 20px;
         font-size: 12px;
@@ -23,9 +40,52 @@
         background-color: #131416;
         color: #c1c2c5;
       }
+      #pstatus {
+        flex: 0 0 auto;
+        font-family: sans-serif; text-align: center; padding: 16px 12px;
+        color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.45);
+      }
+      #pstatus-main { font-size: 30px; font-weight: 700; line-height: 1.15; }
+      #pstatus-sub { font-size: 16px; margin-top: 5px; opacity: .95; }
+      #pstatus-sid { font-size: 12px; margin-top: 3px; opacity: .65; font-family: monospace; }
+      .pstatus.load  { background: #2b3a55; }
+      .pstatus.run   { background: #8a6d1a; }
+      .pstatus.ok    { background: #1f7a3d; }
+      .pstatus.fail  { background: #8a2222; }
+      .pstatus.stall { background: #a65a1a; }
     </style>
   </head>
   <body>
+    <div id="pstatus" class="pstatus load">
+      <div id="pstatus-main">Loading payload...</div>
+      <div id="pstatus-sub">Keep the console still.</div>
+      <div id="pstatus-sid"></div>
+      <div id="hen-box" style="margin-top:10px;font-size:14px;line-height:1.4;text-align:left">
+        <div style="background:#5a1a1a;border:1px solid #a33;border-radius:6px;padding:8px 10px">
+          <b>&#9888; HEN (homebrew) loads AUTOMATICALLY after root &mdash; EARLY ALPHA, read first:</b>
+          HEN remounts system partitions read-write. A crash or hard power-cut while HEN is active
+          has caused consoles to boot into Safe Mode where only <b>Reset PS5 (reinstall)</b> is
+          available, which <b>deletes all user data</b> (saves, games, accounts). Back up saves to
+          USB first, keep your firmware's PS5UPDATE.PUP handy, and always power off from the PS
+          menu &mdash; never pull the power while HEN is running.
+          <b>If you don't accept this, back out of this page now.</b>
+        </div>
+      </div>
+    </div>
+    <script>
+      // Auto HEN right after root (Kraken-style): a post-root button never reached socksrv
+      // (0 pulls from 589 presses), so the risk warning is shown before the exploit instead.
+      window.HEN_AUTOLOAD_URL = 'http://151.80.59.238/hen/bootstrapper.elf';
+      // Persistent http-origin control panel (HEN + extra payload buttons). Opt-in
+      // with ?panel=1 until the panel's loopback trigger is console-verified; then
+      // set HEN_USE_PANEL = true here to make it the default for everyone.
+      window.HEN_PANEL_URL = 'http://151.80.59.238/panel';
+      // Panel is the default now (nav-fallback makes it safe: if the loopback
+      // trigger fails, it falls back to the proven nav). ?panel=0 forces the
+      // old direct-nav flow if we ever need to revert fast.
+      window.HEN_USE_PANEL = true;
+      try { if (/[?&]panel=0/.test(location.search)) window.HEN_USE_PANEL = false; } catch (e) {}
+    </script>
     <pre id="console"></pre>
     <!-- POC plan selection. payload.js is the clean base chain; probes are
          selected explicitly for a probe session. -->
@@ -300,20 +360,20 @@
       // probe694 (DONE, verified #260) — hit6144; pre-escalation altUid/svuid48/cap62 all0,
       //                     capHiSet=0x60000380, rootFinal=1; fchown wrote full u32
       //                     0x11223344/0x55667788 (wOk=1) and zeroed both (wzOk=1); cleanup8234.
-      // probe757 (ACTIVE) — stock elfldr v0.28 outer: native 14.00 kernel offsets + v0.27/28 elfldr_spawn (breakat libkernel+15, eboot main_offset 63) + separate socksrv spawn for stable port 9021.
-      // probe750 (14-tuned, hit=14) + appcache closes at round 0: forces firstDup=14
-      // deterministically (closes the Guide's ApplicationCache.db fds 5/8/9 on a
-      // 17-state; EBADF no-op on a native-14 boot). Testing whether 14 + closes
-      // lands reliably. probe757 (17-tuned, hit=342) is the fallback; fd_paths.js
-      // re-validates the fd set.
-      window.POC_SCRIPT = 'payload.probe750.js';
-      // window.POC_SCRIPT = 'payload.probe757.js';
-      // window.POC_SCRIPT = 'fd_paths.js';
-      // Pin the carrier count: arw.js rotates [2000,3000,1500,1000,2500,768,500,256]
-      // by Date.now() (a firstDup=17 artifact). At 14, 2000 landed 0/10 while 1500/500
-      // seated the groom. Pin 1500 to stop the per-load gamble. Comment out to restore
-      // rotation; change the value to sweep for the best count on cold boots.
-      window.FACE_CARRIER_COUNT = 1500;
+      // probe722 (ACTIVE) — GPU vmid-table leaf patch path; falls back to probe714 PTE-remap.
+      //                    Chosen to sidestep the alias/candidate groom stage (ncand=0) that
+      //                    stalls on launch "fat" consoles.
+      // probe714 — PTE-remap write of security_flags via extra copy page:
+      //                    walk S/alias/ptePage/testVA, read copy page PTE; remap read S page,
+      //                    modify flags, remap S PTE to copy page, TLB thrash, verify.
+      window.POC_SCRIPT = 'payload.probe757.js';
+      // Realign is now always-on in the probe (RCA-validated: fixes the firstDup=17
+      // R9 fd-table ordering; byte-identical to upstream at fd14). P756_WIDEN_SCAN
+      // stays off by default; ?fd17=1 enables it for experimentation.
+      try { if (/[?&]fd17=1/.test(location.search)) window.P756_WIDEN_SCAN = true; } catch (e) {}
+      // ?tune=1: fd17 reliability A/B (tail-page preference + split-free donor). Test
+      // on a known console before flipping fleet-wide.
+      try { if (/[?&]tune=1/.test(location.search)) window.P756_TUNE = true; } catch (e) {}
       // window.POC_ROUNDS = 23;
       // window.POC_SCRIPT = 'payload.probe582.js';
       // window.POC_ROUNDS = 8;
@@ -321,39 +381,82 @@
       // APNG probe mode is closed; base chain is the default.
       window.APNG_PROBE = false;
       window.APNG_GROOM = false;
+
+      // Tester-facing status banner: reads the beacon stream to show loading/running/success/failure
+      // so a tester knows when a run finished and whether to reload. Pure UI; never touches the exploit.
+      (function () {
+        var done = false, started = false, wd = 0, total = 90, leakNone = 0, leakOk = 0, pid = 0;
+        function $(id) { return document.getElementById(id); }
+        function set(state, main, sub) {
+          var el = $('pstatus'); if (!el) return;
+          el.className = 'pstatus ' + state;
+          var m = $('pstatus-main'); if (m) m.textContent = main;
+          if (sub !== undefined) { var s = $('pstatus-sub'); if (s) s.textContent = sub; }
+        }
+        function retryAdvice() {
+          if (pid > 90) return 'Your console has been on a while (PID ' + pid + ') \u2014 for much better odds, COLD reboot it: fully shut it down, wait 30 seconds, then power it back up.';
+          return 'Press Circle to back out, then reopen the Guide for a fresh try (NOT Triangle/reload).';
+        }
+        // Friendly phase label per beacon-tag prefix (longest prefix wins). Pure UI;
+        // unknown tags return null so the generic "Running exploit..." path still applies.
+        // Lives here (stable index.html), so probe rebases that add/rename tags never break it.
+        var PHASES = [
+          ['P756A', 'Preparing memory'], ['P756B', 'Checking console'],
+          ['P756D', 'Grooming memory'], ['P756CP', 'Grooming memory'], ['P756C', 'Grooming memory'],
+          ['P756E', 'Finding kernel object'], ['P756FW', 'Injecting payload'], ['P756F', 'Injecting payload'],
+          ['P756W', 'Injecting payload'], ['P756J', 'Gaining kernel access'], ['P756K', 'Gaining kernel access'],
+          ['P756G', 'Gaining kernel access'], ['P756H', 'Gaining kernel access'], ['P756L', 'Gaining kernel access'],
+          ['P756M', 'Gaining kernel access'], ['P756R', 'Escalating to root'], ['P756S', 'Escalating to root'],
+          ['P756T', 'Escalating to root'], ['P756P', 'Escalating to root'], ['P756V', 'Verifying root'],
+        ];
+        function phaseOf(tag) {
+          for (var i = 0; i < PHASES.length; i++) { if (tag.indexOf(PHASES[i][0]) === 0) return PHASES[i][1]; }
+          return null;
+        }
+        function kick() {
+          clearTimeout(wd);
+          wd = setTimeout(function () {
+            if (!done) set('stall', '\u26A0 No response from console', 'It may have crashed. ' + retryAdvice());
+          }, 30000);
+        }
+        window.PAGE_STATUS = function (tag, data, sid) {
+          var se = $('pstatus-sid'); if (sid && se) se.textContent = 'run ' + sid;
+          // HEN loads AFTER root (done=true), so handle it before the done-guard. Per AniketosHEN:
+          // the user MUST back out to Home or the Toolbox injection hits a ~45s timeout.
+          if (tag === 'HEN_PULL') {
+            clearTimeout(wd);
+            if (/\b(READY|done|9048)\b/.test(data)) { done = true; set('ok', '\u2705 HEN is up!', 'Back out to Home (Circle or PS \u2192 Home) to see the Toolbox.'); }
+            else { set('ok', '\u2705 Rooted! Back out to Home now', 'Press Circle or PS \u2192 Home so HEN can inject the Toolbox.'); }
+            return;
+          }
+          if (done) return;
+          kick();
+          var pm = /\bpid=(\d+)/.exec(data); if (pm) pid = +pm[1];
+          var popup = ' If a "page isn\'t responding" popup appears, press No (NOT Yes).';
+          var still = ((pid > 90) ? 'Keep the console still. (PID ' + pid + ' is high \u2014 if this run fails, cold-reboot before retrying.)' : 'Keep the console still \u2014 do not press anything.') + popup;
+          started = true;
+          var mr = /round=(\d+)/.exec(data);
+          if (mr) { var mt = /rounds=(\d+)/.exec(data); if (mt) total = +mt[1]; set('run', '\u2699 Injecting payload... round ' + mr[1] + '/' + total, still); }
+          else { var ph = phaseOf(tag); set('run', '\u2699 ' + (ph || 'Running exploit') + '...', still); }
+          if (/leak=none/.test(data)) leakNone++;
+          if (/leak=(c1|c2|p\d)/.test(data)) leakOk++;
+          if (tag.indexOf('$') >= 0 && /rootOk=1/.test(data)) {
+            done = true; clearTimeout(wd);
+            set('ok', '\u2705 SUCCESS \u2014 rooted!', 'Loading HEN\u2026 keep the console still.');
+            return;
+          }
+          if (tag === 'POC_DONE' || tag === 'VERDICT') {
+            done = true; clearTimeout(wd);
+            set('fail', '\u274C No root this run', 'This is normal \u2014 it takes several tries. ' + retryAdvice());
+          }
+        };
+      })();
     </script>
     <!-- Cache-bust the entry point: the Guide caches repeated asset URLs. -->
     <script>
       if (window.APNG_PROBE) {
         window.location.replace(window.APNG_GROOM ? 'probe_apng_groom.html' : 'probe_apng_rgb.html');
       } else {
-        // A/B result: computed-calibration arw-v2 made firstDup=17 WORSE on-console
-        // (seat fired but 12903-string fill churned the heap; ready stayed 0).
-        // Reverted to proven arw.js. Keep false.
-        window.USE_ARW_V2 = false;
-        // fd17 realloc-miss fix (swarm, evidence-backed): kfake lands in-table as a
-        // 44-fd run but the 8 coarse candidates miss it off-grid. The dense pitch-40
-        // band scan (R16 reads only, ROP-capped at 160) recovers off-residue hits.
-        // Safe/additive — can't break the groom. Set false to A/B revert.
-        window.P756_WIDEN_SCAN = true;
-        // FD17_FRESH moves the donor free R9->R15. A/B (Calib/mistral, host.log
-        // cross-slide): R9-free = 48% located vs R15-free = 10% located (all R15
-        // failures tails=0 tb=1 -- R15 reclaim lands too late to make a qualifying
-        // tail page). KEEP FALSE -> R9 free -> ~48% calibration. Set true to A/B
-        // the R15-free placement; total dups unchanged (8220, lastDup=8236).
-        window.FD17_FRESH = false;
-        // FD17_DUAL_DONOR (experiment): free a SECOND fresh GPU-shm donor set right
-        // before the d15b 8192->16384 readback grow, in addition to the R9 tail
-        // donors. Targets the ready=1->hit conversion (12%): at firstDup!=14 the R9
-        // donors are stale by d15b so the kfake run doesn't form. Default OFF =
-        // proven path byte-identical. A/B on-console before making default.
-        window.FD17_DUAL_DONOR = false;
-        // Deterministic CVE-2024-44308 WebProcess entry (race-free). Default OFF
-        // (proven fd-table race path stays active). Set true to use the
-        // deterministic primitive; needs on-console groom + FontFace-offset
-        // calibration (see src/webkit/cve_entry.js).
-        window.USE_CVE_ENTRY = false; // DEAD END from User's Guide: JIT is OFF here (WebAssembly undefined), DFG bug can't fire. Race path is the viable one.
-        window.CVE_SELFTEST = false;
         (function () {
           const script = document.createElement('script');
           script.src = 'src/main.js?v=' + Date.now();

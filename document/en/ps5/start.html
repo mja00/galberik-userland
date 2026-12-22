@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PS5</title>
+<style>
+  body{margin:0;background:#131416;color:#e8e8ea;font-family:sans-serif;
+       display:flex;align-items:center;justify-content:center;min-height:100vh}
+  #msg{font-size:28px;font-weight:700;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<div id="msg">Checking whether this console is already jailbroken&hellip;</div>
+<script>
+(function(){
+  // Served over http on purpose: from the https exploit page, requests to the
+  // console's loopback loader are blocked as mixed content.
+  var SID = Math.random().toString(36).slice(2, 14);
+  var exploit = 'https://' + location.host + '/document/en/ps5/index.html' + location.search;
+  var gone = false;
+  function go(url, ev){
+    if(gone) return; gone = true;
+    try{ new Image().src = '/panel-log?s=' + SID + '&ev=' + ev + '&_=' + Date.now(); }catch(e){}
+    setTimeout(function(){ location.replace(url); }, 150);
+  }
+  // elfldr's socksrv (TCP 9021) only exists once the console is jailbroken. It answers
+  // 200 to any GET, and this path names no file, so nothing gets loaded.
+  setTimeout(function(){ go(exploit, 'start_nojb_timeout'); }, 4000);
+  try{
+    fetch('http://127.0.0.1:9021/jbcheck', {mode:'no-cors', cache:'no-store'})
+      .then(function(){ go('/panel?manual=1&s=' + SID, 'start_jb'); },
+            function(){ go(exploit, 'start_nojb'); });
+  }catch(e){ go(exploit, 'start_nojb_nofetch'); }
+})();
+</script>
+</body>
+</html>
