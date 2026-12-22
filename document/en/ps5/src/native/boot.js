@@ -1,7 +1,8 @@
 //#region map
 // 0x12000 keeps the stage/Rop/result layout but halves the font-buffer peak
 // (0x20000 previously) so a memory-tight WebContent process can finish the
-// stage boot. HEAP_OFFSET is 0x10000, leaving 8 KiB of arena.
+// stage boot. HEAP_OFFSET is 0xd000 (heap starts right after the 0xc000-0xcfff
+// result region), leaving 76 KiB of arena for probe buffers.
 const STAGE_SIZE = 0x20000;
 const STAGE_K = 0x300;
 const STAGE_MARK = 0x280;
