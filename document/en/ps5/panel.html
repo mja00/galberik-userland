@@ -163,7 +163,6 @@
   }
   setInterval(poll, 2000); poll();
 
-  // wire payload buttons
   ['ftpsrv','shsrv','klogsrv'].forEach(function(k){
     document.getElementById('b-' + k).addEventListener('click', function(){ trigger(k); });
   });
