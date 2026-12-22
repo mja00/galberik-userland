@@ -79,6 +79,33 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
     def replace_locale(self):
         self.path = re.sub(r"^\/document\/(\w{2})\/ps5", "/document/en/ps5", self.path)
 
+    def _fw_from_ua(self):
+        # Firmware the requesting console reports in its UA, parsed exactly like
+        # core.js (PlayStation <console>/<major>.<minor-hex>). None if not a PS5 UA.
+        ua = self.headers.get("User-Agent", "")
+        m = re.search(r"PlayStation\s+(\d+)[/ ](\d+)\.(\d+)", ua)
+        if not m:
+            return None
+        return "%d.%02x" % (int(m.group(2)), int(m.group(3), 16))
+
+    def translate_path(self, path):
+        # Firmware-gate the served bundle: 14.20 consoles get the isolated v1420/
+        # tree (vendored #415 chain + its /elfldr.elf); every other console keeps
+        # the proven 14.00/14.10 bundle at ROOT. Gating on the console's own
+        # reported firmware means a 14.00 console never receives a byte of 14.20
+        # code, and a 14.20 console never runs the 14.00 offsets.
+        base = ROOT
+        if self._fw_from_ua() == "14.20":
+            v1420 = os.path.join(ROOT, "v1420")
+            if os.path.isdir(v1420):
+                base = v1420
+        saved = self.directory
+        self.directory = base
+        try:
+            return super().translate_path(path)
+        finally:
+            self.directory = saved
+
     def do_GET(self):
         self.replace_locale()
         blocked = ("/docs/", "/tools/", "/certs/", "/dump/", "/config/", "/scripts/", "/.git/")

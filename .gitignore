@@ -12,3 +12,8 @@ __pycache__/
 *.pyc
 .DS_Store
 .venv/
+# session backups + 14.20 tree (ignored for now)
+*.bak
+*.bak-*
+*.OURS.bak
+v1420/
